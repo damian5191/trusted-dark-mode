@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Trusted Dark Mode",
-  "version": "1.0.0",
-  "description": "Prywatny, przejrzysty ciemny motyw dla wybranych stron (Chrome i Microsoft Edge) — bez telemetrii i bez globalnych uprawnień.",
+  "name": "__MSG_extName__",
+  "version": "1.1.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "storage",
     "scripting",

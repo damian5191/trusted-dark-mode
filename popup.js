@@ -2,6 +2,66 @@
   "use strict";
 
   const STORAGE_KEY = "sites";
+  const LANG_STORAGE_KEY = "uiLang";
+
+  const TRANSLATIONS = Object.freeze({
+    en: Object.freeze({
+      langSwitchAria: "Interface language",
+      restrictedTitle: "Browser-protected page",
+      restrictedDesc:
+        "System pages (chrome://, edge://) and extension stores do not allow any extension to run or modify styles.",
+      isolationActive: "Isolation active — no site access",
+      isolationGranted: "Access granted to this domain only",
+      toggleDomainTitle: "Enable or disable dark theme for this domain",
+      domainToggleLabel: "Dark theme on this domain",
+      nativeDarkBanner: "Built-in dark theme detected — conversion paused.",
+      forceDarkTitle: "Force dark theme",
+      forceDarkSubtitle: "Override built-in dark theme auto-detection",
+      conversionModeTitle: "Conversion mode",
+      modeSmart: "Smart (DOM/CSS)",
+      modeInvert: "Fast filter (Invert)",
+      brightnessLabel: "Brightness",
+      contrastLabel: "Contrast",
+      sepiaLabel: "Warmth (Sepia)",
+      resetSlidersBtn: "Reset to default values",
+      permissionsDrawerLabel: "Granted domain permissions",
+      emptyPermissions: "No domain permissions granted — full isolation.",
+      broadPermission: "Broad permission (granted in browser)",
+      permActive: "Active",
+      permPaused: "Paused",
+      revokeBtn: "Revoke",
+      errUpdateFailed: "Failed to update settings.",
+      errPermDenied: "Permission was not granted for this domain."
+    }),
+    pl: Object.freeze({
+      langSwitchAria: "Język interfejsu",
+      restrictedTitle: "Strona chroniona przez przeglądarkę",
+      restrictedDesc:
+        "Na stronach systemowych (chrome://, edge://) oraz w sklepach z rozszerzeniami żadne rozszerzenie nie może działać ani modyfikować wyglądu.",
+      isolationActive: "Izolacja aktywna — brak dostępu",
+      isolationGranted: "Dostęp przyznany tylko tej domenie",
+      toggleDomainTitle: "Włącz lub wyłącz ciemny motyw dla tej domeny",
+      domainToggleLabel: "Ciemny motyw na tej domenie",
+      nativeDarkBanner: "Wykryto wbudowany ciemny motyw strony — konwersja wstrzymana.",
+      forceDarkTitle: "Wymuś ciemny motyw",
+      forceDarkSubtitle: "Ignoruj auto-detekcję wbudowanego motywu",
+      conversionModeTitle: "Tryb konwersji",
+      modeSmart: "Inteligentny (DOM/CSS)",
+      modeInvert: "Szybki filtr (Invert)",
+      brightnessLabel: "Jasność",
+      contrastLabel: "Kontrast",
+      sepiaLabel: "Ocieplenie barw",
+      resetSlidersBtn: "Przywróć domyślne parametry",
+      permissionsDrawerLabel: "Przyznane uprawnienia domen",
+      emptyPermissions: "Brak przyznanych uprawnień — pełna izolacja.",
+      broadPermission: "Uprawnienie szerokie (nadane w przeglądarce)",
+      permActive: "Aktywny",
+      permPaused: "Wstrzymany",
+      revokeBtn: "Cofnij",
+      errUpdateFailed: "Nie udało się zaktualizować ustawień.",
+      errPermDenied: "Nie przyznano uprawnienia dla tej domeny."
+    })
+  });
 
   const RESTRICTED_PROTOCOLS = new Set([
     "chrome:",
@@ -82,23 +142,21 @@
     };
   }
 
-  // Export pure URL helpers for automated diagnostics.
-  window.__TDM_POPUP_UTILS__ = {
-    isRestrictedUrl,
-    parseTabTarget,
-    parseOriginPattern
-  };
-
   // DOM References
+  const elLangSwitch = document.getElementById("lang-switch");
+  const elLangEn = document.getElementById("lang-en");
+  const elLangPl = document.getElementById("lang-pl");
   const elRestrictedView = document.getElementById("restricted-view");
   const elMainView = document.getElementById("main-view");
   const elDomainName = document.getElementById("domain-name");
   const elIsolationBadge = document.getElementById("isolation-badge");
+  const elSwitchDomainLabel = document.getElementById("switch-domain-label");
   const elToggleEnabled = document.getElementById("toggle-enabled");
   const elStatusError = document.getElementById("status-error");
   const elNativeDarkBanner = document.getElementById("native-dark-banner");
   const elDomainControls = document.getElementById("domain-controls");
   const elToggleForceDark = document.getElementById("toggle-force-dark");
+  const elModeGroup = document.getElementById("mode-group");
   const elModeSmart = document.getElementById("mode-smart");
   const elModeInvert = document.getElementById("mode-invert");
   const elSliderBrightness = document.getElementById("slider-brightness");
@@ -111,21 +169,79 @@
   const elPermittedCount = document.getElementById("permitted-count");
   const elPermittedList = document.getElementById("permitted-list");
 
+  // Always default to English unless the user explicitly persisted "pl".
+  let currentLang = "en";
+  let currentErrorKey = null;
   let target = { restricted: true, hostname: "", matchPattern: "", tabId: null };
   let siteSettings = { ...DEFAULT_SETTINGS };
   let hasHostPermission = false;
   let detectedNativeDark = false;
   let sliderTimer = null;
 
-  function showError(text) {
-    if (!text) {
+  function t(key) {
+    return TRANSLATIONS[currentLang]?.[key] || TRANSLATIONS.en[key] || key;
+  }
+
+  function showError(errorKey) {
+    currentErrorKey = errorKey || null;
+    if (!currentErrorKey) {
       elStatusError.hidden = true;
       elStatusError.textContent = "";
       return;
     }
-    elStatusError.textContent = text;
+    elStatusError.textContent = t(currentErrorKey);
     elStatusError.hidden = false;
   }
+
+  function applyTranslations() {
+    document.documentElement.lang = currentLang;
+
+    const isPolish = currentLang === "pl";
+    elLangEn.classList.toggle("is-active", !isPolish);
+    elLangEn.setAttribute("aria-pressed", String(!isPolish));
+    elLangPl.classList.toggle("is-active", isPolish);
+    elLangPl.setAttribute("aria-pressed", String(isPolish));
+
+    const nodes = document.querySelectorAll("[data-i18n]");
+    for (const node of nodes) {
+      const key = node.getAttribute("data-i18n");
+      if (key) {
+        node.textContent = t(key);
+      }
+    }
+
+    elLangSwitch.setAttribute("aria-label", t("langSwitchAria"));
+    elSwitchDomainLabel.title = t("toggleDomainTitle");
+    elToggleEnabled.setAttribute("aria-label", t("domainToggleLabel"));
+    elToggleForceDark.setAttribute("aria-label", t("forceDarkTitle"));
+    elModeGroup.setAttribute("aria-label", t("conversionModeTitle"));
+  }
+
+  async function setLanguage(lang) {
+    const nextLang = lang === "pl" ? "pl" : "en";
+    currentLang = nextLang;
+    applyTranslations();
+    renderState();
+    showError(currentErrorKey);
+    await renderPermissionsDrawer();
+
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        await chrome.storage.local.set({ [LANG_STORAGE_KEY]: currentLang });
+      }
+    } catch {
+      // Ignore storage write errors in restricted contexts.
+    }
+  }
+
+  // Export pure URL and language helpers for automated diagnostics.
+  window.__TDM_POPUP_UTILS__ = {
+    isRestrictedUrl,
+    parseTabTarget,
+    parseOriginPattern,
+    getLanguage: () => currentLang,
+    setLanguage
+  };
 
   function updateSliderLabels() {
     elValBrightness.textContent = `${elSliderBrightness.value}%`;
@@ -156,10 +272,10 @@
     elToggleEnabled.checked = isActive;
 
     if (hasHostPermission) {
-      elIsolationBadge.textContent = "Dostęp przyznany tylko tej domenie";
+      elIsolationBadge.textContent = t("isolationGranted");
       elIsolationBadge.className = "pill pill-granted";
     } else {
-      elIsolationBadge.textContent = "Izolacja aktywna — brak dostępu";
+      elIsolationBadge.textContent = t("isolationActive");
       elIsolationBadge.className = "pill pill-isolated";
     }
 
@@ -184,29 +300,33 @@
     let sites = {};
 
     try {
-      const perms = await chrome.permissions.getAll();
-      origins = Array.isArray(perms?.origins) ? perms.origins : [];
+      if (typeof chrome !== "undefined" && chrome.permissions) {
+        const perms = await chrome.permissions.getAll();
+        origins = Array.isArray(perms?.origins) ? perms.origins : [];
+      }
     } catch {
       origins = [];
     }
 
     try {
-      const data = await chrome.storage.local.get(STORAGE_KEY);
-      sites = data?.[STORAGE_KEY] && typeof data[STORAGE_KEY] === "object"
-        ? data[STORAGE_KEY]
-        : {};
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        const data = await chrome.storage.local.get(STORAGE_KEY);
+        sites = data?.[STORAGE_KEY] && typeof data[STORAGE_KEY] === "object"
+          ? data[STORAGE_KEY]
+          : {};
+      }
     } catch {
       sites = {};
     }
 
     const sorted = [...new Set(origins)].sort();
     elPermittedCount.textContent = String(sorted.length);
-    elPermittedList.innerHTML = "";
+    elPermittedList.replaceChildren();
 
     if (sorted.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty-note";
-      empty.textContent = "Brak przyznanych uprawnień — pełna izolacja.";
+      empty.textContent = t("emptyPermissions");
       elPermittedList.appendChild(empty);
       return;
     }
@@ -227,12 +347,12 @@
       const badgeEl = document.createElement("div");
       badgeEl.className = "perm-badge";
       if (!parsed) {
-        badgeEl.textContent = "Uprawnienie szerokie (nadane w przeglądarce)";
+        badgeEl.textContent = t("broadPermission");
       } else {
         const siteCfg = sites[parsed.hostname];
         badgeEl.textContent = siteCfg?.enabled
-          ? `Aktywny · ${siteCfg.mode === "invert" ? "Invert" : "DOM/CSS"}`
-          : "Wstrzymany";
+          ? `${t("permActive")} · ${siteCfg.mode === "invert" ? "Invert" : "DOM/CSS"}`
+          : t("permPaused");
       }
 
       info.appendChild(hostEl);
@@ -242,7 +362,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn-revoke";
-      btn.textContent = "Cofnij";
+      btn.textContent = t("revokeBtn");
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         if (parsed) {
@@ -354,7 +474,7 @@
       renderState();
       await renderPermissionsDrawer();
     } catch {
-      showError("Nie udało się zaktualizować ustawień.");
+      showError("errUpdateFailed");
     }
   }
 
@@ -373,8 +493,16 @@
 
   // --- Event Handlers ---
 
+  elLangEn.addEventListener("click", () => {
+    setLanguage("en");
+  });
+
+  elLangPl.addEventListener("click", () => {
+    setLanguage("pl");
+  });
+
   elToggleEnabled.addEventListener("change", async () => {
-    showError("");
+    showError(null);
     if (target.restricted) {
       elToggleEnabled.checked = false;
       return;
@@ -395,7 +523,7 @@
 
       if (!granted) {
         elToggleEnabled.checked = false;
-        showError("Nie przyznano uprawnienia dla tej domeny.");
+        showError("errPermDenied");
         return;
       }
 
@@ -445,6 +573,17 @@
   });
 
   async function init() {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        const stored = await chrome.storage.local.get(LANG_STORAGE_KEY);
+        currentLang = stored?.[LANG_STORAGE_KEY] === "pl" ? "pl" : "en";
+      }
+    } catch {
+      currentLang = "en";
+    }
+
+    applyTranslations();
+
     if (typeof chrome === "undefined" || !chrome.tabs) {
       target = { restricted: true, hostname: "", matchPattern: "", tabId: null };
       renderState();

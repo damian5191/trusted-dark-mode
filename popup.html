@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,13 +18,19 @@
         </span>
         <span class="brand-name">Trusted Dark Mode</span>
       </div>
-      <span class="version-badge">v1.0</span>
+      <div class="header-actions">
+        <div id="lang-switch" class="lang-switch" role="group" aria-label="Interface language">
+          <button type="button" id="lang-en" class="lang-btn is-active" aria-pressed="true">EN</button>
+          <button type="button" id="lang-pl" class="lang-btn" aria-pressed="false">PL</button>
+        </div>
+        <span class="version-badge">v1.1</span>
+      </div>
     </header>
 
     <section id="restricted-view" class="card restricted-card" hidden>
-      <div class="restricted-title">Strona chroniona przez przeglądarkę</div>
-      <p class="restricted-desc">
-        Na stronach systemowych (<code>chrome://</code>, <code>edge://</code>) oraz w sklepach z rozszerzeniami żadne rozszerzenie nie może działać ani modyfikować wyglądu.
+      <div class="restricted-title" data-i18n="restrictedTitle">Browser-protected page</div>
+      <p class="restricted-desc" data-i18n="restrictedDesc">
+        System pages (chrome://, edge://) and extension stores do not allow any extension to run or modify styles.
       </p>
     </section>
 
@@ -33,32 +39,32 @@
         <div class="domain-row">
           <div class="domain-meta">
             <div id="domain-name" class="domain-name">—</div>
-            <div id="isolation-badge" class="pill pill-isolated">Izolacja aktywna — brak dostępu</div>
+            <div id="isolation-badge" class="pill pill-isolated">Isolation active — no site access</div>
           </div>
-          <label class="switch" title="Włącz lub wyłącz ciemny motyw dla tej domeny">
-            <input type="checkbox" id="toggle-enabled" aria-label="Ciemny motyw na tej domenie">
+          <label id="switch-domain-label" class="switch" title="Enable or disable dark theme for this domain">
+            <input type="checkbox" id="toggle-enabled" aria-label="Dark theme on this domain">
             <span class="switch-track"></span>
           </label>
         </div>
-        <label class="domain-toggle-label" for="toggle-enabled">
-          Ciemny motyw na tej domenie
+        <label class="domain-toggle-label" for="toggle-enabled" data-i18n="domainToggleLabel">
+          Dark theme on this domain
         </label>
         <p id="status-error" class="error-note" hidden></p>
       </section>
 
       <div id="native-dark-banner" class="banner" hidden>
         <span class="banner-dot" aria-hidden="true"></span>
-        <span>Wykryto wbudowany ciemny motyw strony — konwersja wstrzymana.</span>
+        <span data-i18n="nativeDarkBanner">Built-in dark theme detected — conversion paused.</span>
       </div>
 
       <section id="domain-controls" class="card controls-card is-disabled">
         <div class="control-row">
           <div class="control-label-group">
-            <label for="toggle-force-dark" class="control-title">Wymuś ciemny motyw</label>
-            <span class="control-subtitle">Ignoruj auto-detekcję wbudowanego motywu</span>
+            <label for="toggle-force-dark" class="control-title" data-i18n="forceDarkTitle">Force dark theme</label>
+            <span class="control-subtitle" data-i18n="forceDarkSubtitle">Override built-in dark theme auto-detection</span>
           </div>
           <label class="switch switch-sm">
-            <input type="checkbox" id="toggle-force-dark" aria-label="Wymuś ciemny motyw">
+            <input type="checkbox" id="toggle-force-dark" aria-label="Force dark theme">
             <span class="switch-track"></span>
           </label>
         </div>
@@ -66,13 +72,13 @@
         <div class="divider"></div>
 
         <div class="control-block">
-          <div class="control-title">Tryb konwersji</div>
-          <div class="segmented" role="group" aria-label="Tryb konwersji">
-            <button type="button" id="mode-smart" class="segmented-btn is-active" aria-pressed="true">
-              Inteligentny (DOM/CSS)
+          <div class="control-title" data-i18n="conversionModeTitle">Conversion mode</div>
+          <div id="mode-group" class="segmented" role="group" aria-label="Conversion mode">
+            <button type="button" id="mode-smart" class="segmented-btn is-active" aria-pressed="true" data-i18n="modeSmart">
+              Smart (DOM/CSS)
             </button>
-            <button type="button" id="mode-invert" class="segmented-btn" aria-pressed="false">
-              Szybki filtr (Invert)
+            <button type="button" id="mode-invert" class="segmented-btn" aria-pressed="false" data-i18n="modeInvert">
+              Fast filter (Invert)
             </button>
           </div>
         </div>
@@ -82,7 +88,7 @@
         <div class="sliders-block">
           <div class="slider-item">
             <div class="slider-head">
-              <label for="slider-brightness">Jasność</label>
+              <label for="slider-brightness" data-i18n="brightnessLabel">Brightness</label>
               <span id="val-brightness" class="slider-value">100%</span>
             </div>
             <input type="range" id="slider-brightness" min="70" max="130" step="1" value="100">
@@ -90,7 +96,7 @@
 
           <div class="slider-item">
             <div class="slider-head">
-              <label for="slider-contrast">Kontrast</label>
+              <label for="slider-contrast" data-i18n="contrastLabel">Contrast</label>
               <span id="val-contrast" class="slider-value">100%</span>
             </div>
             <input type="range" id="slider-contrast" min="70" max="130" step="1" value="100">
@@ -98,14 +104,14 @@
 
           <div class="slider-item">
             <div class="slider-head">
-              <label for="slider-sepia">Ocieplenie barw</label>
+              <label for="slider-sepia" data-i18n="sepiaLabel">Warmth (Sepia)</label>
               <span id="val-sepia" class="slider-value">0%</span>
             </div>
             <input type="range" id="slider-sepia" min="0" max="60" step="1" value="0">
           </div>
 
-          <button type="button" id="btn-reset-sliders" class="btn-secondary">
-            Przywróć domyślne parametry
+          <button type="button" id="btn-reset-sliders" class="btn-secondary" data-i18n="resetSlidersBtn">
+            Reset to default values
           </button>
         </div>
       </section>
@@ -114,11 +120,11 @@
     <footer class="footer">
       <details id="permissions-drawer" class="drawer">
         <summary class="drawer-summary">
-          <span>Przyznane uprawnienia domen (<span id="permitted-count">0</span>)</span>
+          <span><span data-i18n="permissionsDrawerLabel">Granted domain permissions</span> (<span id="permitted-count">0</span>)</span>
           <span class="drawer-chevron" aria-hidden="true">▾</span>
         </summary>
         <div id="permitted-list" class="permitted-list">
-          <p class="empty-note">Brak przyznanych uprawnień — pełna izolacja.</p>
+          <p class="empty-note" data-i18n="emptyPermissions">No domain permissions granted — full isolation.</p>
         </div>
       </details>
     </footer>

@@ -1,0 +1,8 @@
+{
+  "extName": {
+    "message": "Trusted Dark Mode"
+  },
+  "extDescription": {
+    "message": "Private, auditable dark theme for selected websites (Chrome & Microsoft Edge) — zero telemetry and zero global permissions."
+  }
+}

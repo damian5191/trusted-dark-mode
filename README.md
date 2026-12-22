@@ -1,63 +1,83 @@
 # Trusted Dark Mode
 
-Prywatne, lekkie rozszerzenie (Manifest V3) dla **Google Chrome** i **Microsoft Edge**, które konwertuje wybrane strony internetowe na ciemny motyw tylko wtedy, gdy strona nie ma własnego ciemnego motywu — bez telemetrii, bez bibliotek zewnętrznych i bez globalnego dostępu do stron.
+A private, lightweight Manifest V3 browser extension for **Google Chrome** and **Microsoft Edge** that converts selected websites to a dark theme when a site does not already provide one — zero telemetry, zero external dependencies, and zero global site permissions.
 
-## Bezpieczeństwo i architektura Zero-Trust
+## Security & Zero-Trust Architecture
 
-Rozszerzenie zostało zaprojektowane tak, aby każdy mógł je łatwo przeczytać i zweryfikować w całości:
+The extension is intentionally kept small, plain, and easy to audit line by line:
 
-- **Brak globalnych uprawnień do stron (`optional_host_permissions`)** — po instalacji rozszerzenie ma dostęp do **zero** witryn. Uprawnienie `http://<domena>/*` lub `https://<domena>/*` przyznajesz ręcznie wyłącznie wtedy, gdy włączysz ciemny motyw dla danej domeny, a wyłączenie przełącznika cofa uprawnienie z przeglądarki.
-- **Twarda blokada sieci w CSP** — polityka `content_security_policy` (`default-src 'self'; connect-src 'none'; object-src 'none';`) sprawia, że sama przeglądarka blokuje jakiekolwiek połączenia sieciowe ze stron rozszerzenia.
-- **Zero zależności i brak bundlera** — czysty kod Vanilla JS/HTML/CSS bez `npm`, bez minifikacji i bez skryptów z zewnątrz.
-- **Ochrona przed szerokimi uprawnieniami** — jeśli użytkownik nada w menu kontekstowym przeglądarki uprawnienie z symbolem `*` (np. na wszystkich stronach), `background.js` ignoruje takie wzorce przy rejestracji skryptów i pokazuje ostrzeżenie w panelu audytu uprawnień.
-- **Dane wyłącznie lokalnie** — ustawienia per domena zapisywane są w `chrome.storage.local` na Twoim urządzeniu.
+- **Zero global host permissions (`optional_host_permissions`)** — after installation, the extension has access to **zero** websites. Permission for `http://<domain>/*` or `https://<domain>/*` is requested only when you explicitly enable dark mode for that domain, and toggling it off revokes the permission from the browser.
+- **Browser-enforced network block via CSP** — `content_security_policy` (`default-src 'self'; connect-src 'none'; object-src 'none';`) blocks extension pages from making any outbound network requests.
+- **Zero dependencies, no bundler, no minification** — readable Vanilla JavaScript, HTML, and CSS with no `npm` packages or third-party scripts.
+- **Wildcard origin protection** — if broad site access (containing `*`) is granted through browser settings, `background.js` ignores wildcard patterns during dynamic script registration and flags them inside the permissions audit drawer.
+- **Local-only storage** — per-domain settings and UI language preference stay strictly in `chrome.storage.local` on your device.
+- **No `innerHTML` usage** — all dynamic popup DOM nodes and translations are written safely with `textContent` and `replaceChildren()`.
 
-## Funkcje
+## Features
 
-- **Auto-detekcja wbudowanego ciemnego motywu** — analizuje atrybuty motywu (`data-theme`, `data-bs-theme`, `data-color-mode` itp.), klasy CSS, `<meta name="color-scheme">` oraz rzeczywistą luminancję tła i tekstu w centralnej części widoku (ignorując górny pasek nawigacji `< 80px`, żeby ciemny nagłówek na białej stronie nie wprowadzał w błąd).
-- **Wymuszenie ciemnego motywu** — opcja *Wymuś ciemny motyw* pozwala zignorować auto-detekcję, gdy strona zostanie błędnie uznana za ciemną.
-- **Silnik hybrydowy** (wybór osobno dla każdej domeny):
-  - **Inteligentny (DOM/CSS)** *(domyślny)* — przelicza i przyciemnia jasne tła (z zachowaniem hierarchii kart i nasyconych kolorów akcentów/przycisków), przyciemnia jasne gradienty i obramowania, rozjaśnia ciemny tekst oraz małe ciemne ikony SVG, a zdjęcia/wideo/canvas pozostawia nietknięte.
-  - **Szybki filtr (Invert)** — nakłada lekki filtr `invert(0.92) hue-rotate(180deg)` z automatyczną kontr-inwersją mediów (`img`, `video`, `picture`, `canvas`, `iframe`, `embed`, `object` oraz tła `background-image: url(...)`).
-- **Indywidualna regulacja obrazu per domena**:
-  - Jasność (`70–130%`)
-  - Kontrast (`70–130%`)
-  - Ocieplenie barw / sepia (`0–60%`)
-  - Przycisk przywracania domyślnych parametrów (`100% / 100% / 0%`)
-- **Panel audytu uprawnień** — rozwijana sekcja *Przyznane uprawnienia domen* odczytuje rzeczywisty stan z `chrome.permissions.getAll()` i pozwala jednym kliknięciem cofnąć uprawnienie dowolnej domeny.
+- **Native dark theme auto-detection** — inspects root theme attributes (`data-theme`, `data-bs-theme`, `data-color-mode`, etc.), CSS classes, `<meta name="color-scheme">`, and actual computed background/text luminance sampled across the central viewport (skipping top navigation bands `< 80px` so a dark navbar on a white page does not cause a false positive).
+- **Force dark theme override** — ignore auto-detection for any domain if a site is misclassified as already dark.
+- **Hybrid conversion engine** (selectable per domain):
+  - **Smart (DOM/CSS)** *(default)* — remaps light surfaces into layered dark tones while preserving saturated brand accents/buttons, dims light CSS gradients and bright borders, lifts dark text and small dark inline SVG icons, and leaves images/video/canvas untouched.
+  - **Fast filter (Invert)** — applies `invert(0.92) hue-rotate(180deg)` with automatic counter-inversion for media (`img`, `video`, `picture`, `canvas`, `iframe`, `embed`, `object`, and inline `background-image: url(...)`).
+- **Per-domain image tuning**:
+  - Brightness (`70–130%`)
+  - Contrast (`70–130%`)
+  - Warmth / Sepia (`0–60%`)
+  - One-click reset to defaults (`100% / 100% / 0%`)
+- **Bilingual UI (`EN | PL`) & `_locales` support** — the popup interface defaults to **English** and includes a persistent `EN | PL` switcher in the header (stored in `chrome.storage.local`). Manifest metadata is localized via `_locales/en/` (default) and `_locales/pl/`.
+- **Live permissions audit drawer** — expands to list every real host permission returned by `chrome.permissions.getAll()`, with one-click revocation per domain.
 
-## Kompatybilność: Google Chrome i Microsoft Edge
+## Cross-Browser Compatibility (Google Chrome & Microsoft Edge)
 
-Manifest nie zawiera własnościowych kluczy Chrome ani ograniczeń powodujących ostrzeżenia w Edge. Rozszerzenie obsługuje chronione adresy i sklepy obu przeglądarek (`chrome://`, `edge://`, `extension://`, `chrome-extension://`, `about:`, `devtools:`, `view-source:`, Chrome Web Store oraz Microsoft Edge Add-ons) oraz poprawnie obsługuje zamykanie okienka popup podczas wyświetlania natywnego monitu o uprawnienia (dzięki nasłuchowi `chrome.permissions.onAdded` w `background.js`).
+- Uses standard Manifest V3 keys only (no Chrome-proprietary manifest fields that trigger warnings in Microsoft Edge).
+- Properly guards restricted internal pages and stores for both browsers: `chrome://`, `edge://`, `extension://`, `chrome-extension://`, `about:`, `devtools:`, `view-source:`, Chrome Web Store, and Microsoft Edge Add-ons.
+- Completes domain activation and live tab injection via `chrome.permissions.onAdded` in `background.js`, handling cases where Chrome or Edge closes the popup while displaying the native permission prompt.
 
-## Instalacja lokalna (Load unpacked)
+## Local Installation (`Load unpacked`)
 
 ### Google Chrome
-1. Sklonuj lub pobierz to repozytorium na dysk (np. `git clone https://github.com/damian5191/trusted-dark-mode.git`).
-2. Otwórz `chrome://extensions`.
-3. Włącz **Tryb dewelopera** (przełącznik w prawym górnym rogu).
-4. Kliknij **Załaduj rozpakowane** i wskaż folder `trusted-dark-mode` (ten z plikiem `manifest.json`).
-5. Przypnij ikonę rozszerzenia do paska narzędzi.
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/damian5191/trusted-dark-mode.git
+   ```
+2. Open `chrome://extensions`.
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the `trusted-dark-mode` folder (containing `manifest.json`).
+5. Pin **Trusted Dark Mode** to the toolbar.
 
 ### Microsoft Edge
-1. Sklonuj lub pobierz to repozytorium na dysk.
-2. Otwórz `edge://extensions`.
-3. Włącz **Tryb dewelopera** (w lewym panelu bocznym).
-4. Kliknij **Załaduj rozpakowane** i wskaż folder `trusted-dark-mode`.
-5. Kliknij ikonę puzzli na pasku narzędzi Edge i przypnij **Trusted Dark Mode**.
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/damian5191/trusted-dark-mode.git
+   ```
+2. Open `edge://extensions`.
+3. Enable **Developer mode** (left sidebar toggle).
+4. Click **Load unpacked** and select the `trusted-dark-mode` folder.
+5. Open the Extensions icon on the Edge toolbar and pin **Trusted Dark Mode**.
 
-## Mapa plików do audytu kodu
+## Updating
 
-| Plik | Rozmiar / linie | Rola |
+1. Pull the latest changes inside the cloned folder:
+   ```bash
+   git pull origin main
+   ```
+2. Open `chrome://extensions` or `edge://extensions` and click the **Reload** icon on the **Trusted Dark Mode** card.
+
+## Code Audit Map
+
+| File | Lines | Purpose |
 | --- | --- | --- |
-| `manifest.json` | 37 linii | Konfiguracja MV3, minimalne uprawnienia (`storage`, `scripting`, `activeTab`), `optional_host_permissions`, CSP `connect-src 'none'`. |
-| `background.js` | 612 linii (535 bez pustych) | Service worker: serializowana rejestracja `content.js`, walidacja wzorców URL (bez portów i wildcardów), obsługa `permissions.onAdded` / `onRemoved`, aktualizacja plakietki (`ON` / `AUTO`). |
-| `content.js` | 995 linii (864 bez pustych) | Auto-detekcja ciemnego motywu, hybrydowy silnik Smart DOM/CSS i CSS Invert, obsługa `MutationObserver` (bez pętli mutacji) i czyste wyłączanie bez przeładowania strony. |
-| `popup.html` | 129 linii | Struktura interfejsu panelu w języku polskim. |
-| `popup.css` | 511 linii | Ciemny styl panelu bez zewnętrznych fontów ani zasobów. |
-| `popup.js` | 468 linii (411 bez pustych) | Synchroniczne żądanie `chrome.permissions.request()` w geście użytkownika, sterowanie trybem i suwakami, audyt `chrome.permissions.getAll()`. |
-| `icons/` | 4 pliki PNG | Ikony rozszerzenia (`16`, `32`, `48`, `128` px). |
+| `manifest.json` | 38 | MV3 manifest, minimal permissions (`storage`, `scripting`, `activeTab`), `optional_host_permissions`, `default_locale: "en"`, strict CSP (`connect-src 'none'`). |
+| `_locales/en/messages.json` | 8 | Default English extension name and description. |
+| `_locales/pl/messages.json` | 8 | Polish extension name and description. |
+| `background.js` | 612 | Service worker: serialized dynamic `content.js` registration, URL/origin validation (strips `:port`, rejects wildcards), `permissions.onAdded`/`onRemoved` lifecycle, toolbar badge (`ON` / `AUTO`). |
+| `content.js` | 995 | Native dark theme auto-detection, hybrid Smart DOM/CSS & CSS Invert engine, loop-safe `MutationObserver`, and full DOM teardown on disable. |
+| `popup.html` | 135 | English-default popup markup with `data-i18n` hooks and `EN \| PL` switcher. |
+| `popup.css` | 552 | Dark popup styling with zero external fonts or assets. |
+| `popup.js` | 607 | Bilingual `en`/`pl` translation engine (persisted via `uiLang`), synchronous `chrome.permissions.request()` gesture handling, controls, and `chrome.permissions.getAll()` audit drawer. |
+| `icons/` | 4 PNGs | Extension icons (`16`, `32`, `48`, `128` px). |
 
-## Licencja
+## License
 
 [MIT](LICENSE)
